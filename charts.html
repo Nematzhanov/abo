@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Диаграммы восприятия по факультетам</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;800&family=PT+Sans:ital,wght@0,400;0,700;1,400&display=swap');
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --border: #2a2d3e;
+    --accent: #6c8eff;
+    --accent2: #ff6b9d;
+    --accent3: #ffd166;
+    --text: #e8eaf6;
+    --muted: #7b7f99;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'PT Sans', sans-serif;
+    min-height: 100vh;
+    padding: 2rem 1.5rem 4rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 3rem;
+  }
+
+  header h1 {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 800;
+    font-size: clamp(1.4rem, 4vw, 2.2rem);
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+    margin-bottom: 0.5rem;
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .tabs {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 2.5rem;
+    flex-wrap: wrap;
+  }
+
+  .tab {
+    padding: 0.5rem 1.2rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    font-size: 0.82rem;
+    cursor: pointer;
+    transition: all 0.25s;
+    letter-spacing: 0.3px;
+  }
+
+  .tab:hover { border-color: var(--accent); color: var(--accent); }
+  .tab.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .section { display: none; }
+  .section.visible { display: block; }
+
+  .section-title {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 1.5rem;
+    text-align: center;
+  }
+
+  .charts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 1.5rem;
+    max-width: 1200px;
+    margin: 0 auto 3rem;
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .chart-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 16px 16px 0 0;
+  }
+
+  .chart-card h3 {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--text);
+    margin-bottom: 1.2rem;
+    text-align: center;
+  }
+
+  .chart-card canvas { max-height: 260px; }
+
+  .full-chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    max-width: 1200px;
+    margin: 0 auto 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .full-chart-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent3), var(--accent2));
+    border-radius: 16px 16px 0 0;
+  }
+
+  .full-chart-card h3 {
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--text);
+    margin-bottom: 1.2rem;
+    text-align: center;
+  }
+
+  .full-chart-card canvas { max-height: 380px; }
+
+  .legend-note {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.82rem;
+    margin-top: 0.6rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Типы восприятия по факультетам</h1>
+  <p>Данные по девочкам и мальчикам · 9 типов восприятия · 6 факультетов</p>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="showSection('byFaculty', this)">По факультетам</button>
+  <button class="tab" onclick="showSection('byType', this)">По типам восприятия</button>
+  <button class="tab" onclick="showSection('compare', this)">Сравнение Д / М</button>
+</div>
+
+<!-- SECTION 1: По факультетам -->
+<div class="section visible" id="byFaculty">
+  <p class="section-title">Сумма баллов по каждому факультету</p>
+  <div class="charts-grid" id="facultyChartsGrid"></div>
+</div>
+
+<!-- SECTION 2: По типам восприятия -->
+<div class="section" id="byType">
+  <p class="section-title">Каждый тип восприятия по всем факультетам</p>
+  <div id="typeChartsGrid" class="charts-grid"></div>
+</div>
+
+<!-- SECTION 3: Сравнение Д / М -->
+<div class="section" id="compare">
+  <p class="section-title">Девочки vs Мальчики — суммарно по всем факультетам</p>
+  <div class="full-chart-card">
+    <h3>Все типы восприятия: Девочки vs Мальчики</h3>
+    <canvas id="compareChart"></canvas>
+  </div>
+  <p class="legend-note">Суммарные баллы по всем 6 факультетам</p>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────────
+const faculties = ['Медфак', 'ЯМО', 'Экономический', 'Юридический', 'ФАРИС', 'ЕТФ'];
+const types = [
+  'Зрительный',
+  'Слуховой',
+  'Вкусовой',
+  'Обонятельный',
+  'Кинестетический',
+  'Влюч.',
+  'Гаптический',
+  'Смешанный'
+];
+
+// [девочки, мальчики] для каждого факультета, по каждому типу
+// порядок: медфак, ямо, эконом, юридич, фарис, ЕТФ
+const raw = {
+  //              медфак      ямо        эконом     юридич     фарис      ЕТФ
+  'Зрительный':    [[24.4,5.93],[25,47.6],[50,45.8],[36.8,35.6],[50,78.12],[52.9,39]],
+  'Слуховой':      [[2.2,3.7],  [6,4.4],  [7.7,4.2],[0,23.3],  [18.8,0],  [5.9,4.3]],
+  'Вкусовой':      [[15.55,3.7],[40,4.7], [11.5,8.3],[15.8,6.4],[0,3.12], [17.6,8.7]],
+  'Обонятельный':  [[11.7,11.1],[10,4.7], [19.23,12.5],[21.05,6.7],[18.8,3.12],[5.9,8.4]],
+  'Кинестетический':[[4.4,3.7], [15,14.3],[0,0],    [0,13.3],  [12.5,6.25],[0,13]],
+  'Влюч.':         [[11.1,0],   [5,0],    [3.8,12.5],[5.3,3.3], [0,0],     [5.9,4.3]],
+  'Гаптический':   [[8.9,7.4],  [0,4.7],  [7.7,4.2], [15.8,0],  [0,3.12],  [5.9,0]],
+  'Смешанный':     [[22.2,11.1],[5,10],   [0,12.5],  [5.3,10],  [0,6.25],  [5.9,21.7]],
+};
+
+// ── HELPERS ───────────────────────────────────────────────────────────────────
+const COLORS_D = 'rgba(108,142,255,0.85)';
+const COLORS_M = 'rgba(255,107,157,0.85)';
+const BORDER_D = '#6c8eff';
+const BORDER_M = '#ff6b9d';
+
+const chartDefaults = {
+  responsive: true,
+  animation: { duration: 600 },
+  plugins: {
+    legend: {
+      labels: { color: '#e8eaf6', font: { family: 'Montserrat', size: 11 }, boxWidth: 14 }
+    },
+    tooltip: {
+      backgroundColor: '#1a1d27',
+      borderColor: '#2a2d3e',
+      borderWidth: 1,
+      titleColor: '#e8eaf6',
+      bodyColor: '#b0b3cc',
+      titleFont: { family: 'Montserrat', weight: '700' },
+    }
+  },
+  scales: {
+    x: {
+      ticks: { color: '#7b7f99', font: { family: 'PT Sans', size: 11 } },
+      grid: { color: '#1f2235' }
+    },
+    y: {
+      ticks: { color: '#7b7f99', font: { family: 'PT Sans', size: 11 } },
+      grid: { color: '#1f2235' }
+    }
+  }
+};
+
+function makeCard(title) {
+  const card = document.createElement('div');
+  card.className = 'chart-card';
+  const h = document.createElement('h3');
+  h.textContent = title;
+  const canvas = document.createElement('canvas');
+  card.appendChild(h);
+  card.appendChild(canvas);
+  return { card, canvas };
+}
+
+// ── SECTION 1: По факультетам ─────────────────────────────────────────────────
+const grid1 = document.getElementById('facultyChartsGrid');
+faculties.forEach((fac, fi) => {
+  const { card, canvas } = makeCard(fac);
+  grid1.appendChild(card);
+
+  const dData = types.map(t => raw[t][fi][0]);
+  const mData = types.map(t => raw[t][fi][1]);
+
+  new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: types,
+      datasets: [
+        { label: 'Девочки', data: dData, backgroundColor: COLORS_D, borderColor: BORDER_D, borderWidth: 1.5, borderRadius: 4 },
+        { label: 'Мальчики', data: mData, backgroundColor: COLORS_M, borderColor: BORDER_M, borderWidth: 1.5, borderRadius: 4 },
+      ]
+    },
+    options: {
+      ...chartDefaults,
+      scales: {
+        x: { ...chartDefaults.scales.x, ticks: { ...chartDefaults.scales.x.ticks, maxRotation: 45, font: { size: 9 } } },
+        y: { ...chartDefaults.scales.y }
+      }
+    }
+  });
+});
+
+// ── SECTION 2: По типам восприятия ───────────────────────────────────────────
+const grid2 = document.getElementById('typeChartsGrid');
+types.forEach(type => {
+  const { card, canvas } = makeCard(type);
+  grid2.appendChild(card);
+
+  const dData = faculties.map((_, fi) => raw[type][fi][0]);
+  const mData = faculties.map((_, fi) => raw[type][fi][1]);
+
+  new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels: faculties,
+      datasets: [
+        { label: 'Девочки', data: dData, backgroundColor: COLORS_D, borderColor: BORDER_D, borderWidth: 1.5, borderRadius: 4 },
+        { label: 'Мальчики', data: mData, backgroundColor: COLORS_M, borderColor: BORDER_M, borderWidth: 1.5, borderRadius: 4 },
+      ]
+    },
+    options: chartDefaults
+  });
+});
+
+// ── SECTION 3: Сравнение Д / М ────────────────────────────────────────────────
+const dTotals = types.map(t => faculties.reduce((s, _, fi) => s + raw[t][fi][0], 0));
+const mTotals = types.map(t => faculties.reduce((s, _, fi) => s + raw[t][fi][1], 0));
+
+new Chart(document.getElementById('compareChart'), {
+  type: 'bar',
+  data: {
+    labels: types,
+    datasets: [
+      { label: 'Девочки', data: dTotals, backgroundColor: COLORS_D, borderColor: BORDER_D, borderWidth: 1.5, borderRadius: 6 },
+      { label: 'Мальчики', data: mTotals, backgroundColor: COLORS_M, borderColor: BORDER_M, borderWidth: 1.5, borderRadius: 6 },
+    ]
+  },
+  options: {
+    ...chartDefaults,
+    scales: {
+      x: { ...chartDefaults.scales.x },
+      y: { ...chartDefaults.scales.y, title: { display: true, text: 'Сумма баллов', color: '#7b7f99' } }
+    }
+  }
+});
+
+// ── TAB SWITCHING ─────────────────────────────────────────────────────────────
+function showSection(id, btn) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('visible'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById(id).classList.add('visible');
+  btn.classList.add('active');
+}
+</script>
+</body>
+</html>
